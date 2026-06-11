@@ -69,6 +69,30 @@ auto-detects Spanish browsers, remembers the visitor's choice, and updates
    OG tags in `index.html`.
 3. Update the contact details via `/admin` → download → commit content.json.
 
+## Quality checks
+
+```bash
+npm run lint     # ESLint (flat config, React + hooks rules)
+npm test         # Vitest unit tests (cart auto-upgrade + order messages)
+npm run build    # production build
+```
+
+## Security & anti-spam
+
+- **No secrets in the client.** Orders are sent via the customer's own
+  WhatsApp/email (no backend receives them), so there are no API keys to
+  leak. Contact details are intentionally public; the `/admin` passcode is a
+  convenience gate only (documented in `src/config.js`).
+- **Checkout bot protection** (always on, invisible): a honeypot field plus a
+  time-trap (`MIN_FORM_SECONDS` in `src/config.js`) silently drop automated
+  submissions.
+- **Optional reCAPTCHA v2** — set `VITE_RECAPTCHA_SITE_KEY` (see `.env.example`)
+  to require the "I'm not a robot" checkbox before an order can be placed.
+- **`npm audit`** currently reports a *moderate, dev-only* advisory in
+  esbuild/vite (the dev server). It does **not** affect the static production
+  build. Avoid `npm audit fix --force`, which would force a breaking Vite
+  major; upgrade Vite deliberately when convenient.
+
 ## Structure
 
 ```

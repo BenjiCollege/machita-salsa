@@ -56,7 +56,7 @@ export default function FAQ() {
         <div className="space-y-3">
           {t.faq.items.map((faq, i) => (
             <Item
-              key={faq.q}
+              key={i}
               faq={faq}
               open={openIdx === i}
               onToggle={() => setOpenIdx(openIdx === i ? -1 : i)}

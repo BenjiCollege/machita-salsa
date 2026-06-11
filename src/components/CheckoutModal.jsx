@@ -3,6 +3,8 @@ import { gsap } from 'gsap'
 import { useCart } from '../context/CartContext.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
 import { useContent } from '../context/ContentContext.jsx'
+import { useRecaptcha } from '../hooks/useRecaptcha.js'
+import { MIN_FORM_SECONDS, RECAPTCHA_SITE_KEY } from '../config.js'
 import { formatPrice } from '../lib/format.js'
 import { WhatsAppIcon, MailIcon } from './Icons.jsx'
 import { buildOrderMessage, buildWhatsAppUrl } from '../lib/whatsapp.js'
@@ -18,6 +20,16 @@ export default function CheckoutModal() {
   const [fulfillment, setFulfillment] = useState('delivery')
   const [form, setForm] = useState(EMPTY)
   const [touched, setTouched] = useState({})
+
+  // ── Anti-bot: invisible honeypot + time-trap + optional reCAPTCHA ─────────
+  const [honeypot, setHoneypot] = useState('') // must stay empty (humans can't see it)
+  const openedAt = useRef(0)
+  const {
+    containerRef: captchaRef,
+    token: captchaToken,
+    reset: resetCaptcha,
+    enabled: captchaEnabled,
+  } = useRecaptcha(RECAPTCHA_SITE_KEY, isCheckoutOpen)
 
   const overlayRef = useRef(null)
   const panelRef = useRef(null)
@@ -54,8 +66,12 @@ export default function CheckoutModal() {
 
   useEffect(() => {
     if (!tl.current) return
-    if (isCheckoutOpen) tl.current.play()
-    else tl.current.reverse()
+    if (isCheckoutOpen) {
+      tl.current.play()
+      openedAt.current = Date.now() // start the time-trap
+    } else {
+      tl.current.reverse()
+    }
   }, [isCheckoutOpen])
 
   useEffect(() => {
@@ -79,7 +95,10 @@ export default function CheckoutModal() {
   if (fulfillment === 'delivery' && !form.address.trim())
     errors.address = t.checkout.errAddress
 
-  const isValid = Object.keys(errors).length === 0 && items.length > 0
+  // Order is allowed only when fields are valid AND (if enabled) the reCAPTCHA
+  // checkbox has been passed. The honeypot/time-trap are checked at submit.
+  const fieldsValid = Object.keys(errors).length === 0 && items.length > 0
+  const isValid = fieldsValid && (!captchaEnabled || Boolean(captchaToken))
 
   const update = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -88,25 +107,39 @@ export default function CheckoutModal() {
 
   const order = { items, subtotal, customer: form, fulfillment, lang }
 
-  const handleWhatsApp = () => {
-    if (!isValid) {
+  // Returns true if the submission looks automated (honeypot filled or the
+  // form was completed implausibly fast). Bots get silently dropped.
+  const looksLikeBot = () => {
+    if (honeypot.trim() !== '') return true
+    const elapsed = (Date.now() - openedAt.current) / 1000
+    return elapsed < MIN_FORM_SECONDS
+  }
+
+  const guard = () => {
+    if (!fieldsValid) {
       setTouched({ name: true, phone: true, address: true })
-      return
+      return false
     }
+    if (captchaEnabled && !captchaToken) return false
+    if (looksLikeBot()) return false
+    return true
+  }
+
+  const handleWhatsApp = () => {
+    if (!guard()) return
     const message = buildOrderMessage(order)
     window.open(
       buildWhatsAppUrl(content.contact.whatsappNumber, message),
       '_blank',
       'noopener,noreferrer',
     )
+    resetCaptcha()
   }
 
   const handleEmail = () => {
-    if (!isValid) {
-      setTouched({ name: true, phone: true, address: true })
-      return
-    }
+    if (!guard()) return
     window.location.href = buildOrderMailto(content.contact.email, order)
+    resetCaptcha()
   }
 
   const fieldClass = (key) =>
@@ -282,6 +315,25 @@ export default function CheckoutModal() {
                 onChange={update('notes')}
               />
             </div>
+
+            {/* Honeypot — hidden from real users; bots fill it and get dropped */}
+            <div aria-hidden="true" className="absolute left-[-9999px] top-0 h-0 w-0 overflow-hidden">
+              <label>
+                Company
+                <input
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                />
+              </label>
+            </div>
+
+            {/* Optional reCAPTCHA */}
+            {captchaEnabled && (
+              <div ref={captchaRef} className="mt-4 flex justify-center" />
+            )}
 
             {/* Order actions */}
             <div className="mt-5 space-y-2">
