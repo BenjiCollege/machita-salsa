@@ -3,7 +3,7 @@ import { useTheme } from '../context/ThemeContext.jsx'
 
 // Theme-aware brand logo:
 //   dark mode  → /logo.jpg        (black label)
-//   light mode → /logo-light.png  (cream label)
+//   light mode → /logo-light.jpg  (cream label)
 // Falls back to the dark logo if the light file is missing; calls
 // onUnavailable (and renders nothing) if no logo file exists at all.
 export default function BrandLogo({ className = '', alt = 'Machita', onUnavailable }) {
@@ -14,7 +14,7 @@ export default function BrandLogo({ className = '', alt = 'Machita', onUnavailab
   if (darkMissing) return null
 
   const useLight = theme === 'light' && !lightMissing
-  const src = useLight ? '/logo-light.png' : '/logo.jpg'
+  const src = useLight ? '/logo-light.jpg' : '/logo.jpg'
 
   const handleError = () => {
     if (useLight) {
@@ -25,5 +25,13 @@ export default function BrandLogo({ className = '', alt = 'Machita', onUnavailab
     }
   }
 
-  return <img src={src} alt={alt} onError={handleError} className={className} />
+  return (
+    <img
+      src={src}
+      alt={alt}
+      decoding="async"
+      onError={handleError}
+      className={className}
+    />
+  )
 }

@@ -33,6 +33,7 @@ function UseCard({ icon: Icon, imgSrc, label, note }) {
             src={imgSrc}
             alt={label}
             loading="lazy"
+            decoding="async"
             onError={() => setImgOk(false)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />

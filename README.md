@@ -82,7 +82,7 @@ src/
   config.js     currency + admin passcode
 public/
   content.json  editable site content (published via /admin workflow)
-  logo.jpg      dark label · logo-light.png — cream label (light mode)
+  logo.jpg      dark label · logo-light.jpg — cream label (light mode)
 ```
 
 ## Notes

@@ -42,6 +42,7 @@ export default function ProductCard({ product }) {
             src={product.image}
             alt={`${product.name} ${product.size}`}
             loading="lazy"
+            decoding="async"
             onError={() => setImgOk(false)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />
