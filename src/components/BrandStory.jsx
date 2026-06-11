@@ -1,7 +1,6 @@
 import { useReveal } from '../hooks/useReveal.js'
 import { useLang } from '../context/LanguageContext.jsx'
 import { useContent } from '../context/ContentContext.jsx'
-import RichText from './RichText.jsx'
 
 export default function BrandStory() {
   const scope = useReveal()
@@ -36,8 +35,8 @@ export default function BrandStory() {
             <span className="text-gold">{t.story.heading2}</span>
           </h2>
           <div className="mt-6 space-y-4 text-base leading-relaxed text-cream-dim">
-            <RichText className="reveal" html={content.story.p1[lang]} />
-            <RichText className="reveal" html={content.story.p2[lang]} />
+            <p className="reveal">{content.story.p1[lang]}</p>
+            <p className="reveal">{content.story.p2[lang]}</p>
             <p className="reveal font-display text-xl italic text-gold">
               {t.story.tagline}
             </p>

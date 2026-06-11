@@ -1,14 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { defaultContent } from '../data/defaultContent.js'
 
-export const ContentContext = createContext(null)
+const ContentContext = createContext(null)
 
-export const DRAFT_KEY = 'machita-content-draft-v2'
-
-// Merge an override over the defaults, section by section. Arrays
-// (products, testimonials) are replaced wholesale; objects are spread so a
-// partial override never loses fields added in newer code.
-export function mergeContent(base, override) {
+// Merge the published content.json over the bundled defaults, section by
+// section. Arrays (products, testimonials) are replaced wholesale; objects are
+// spread so a partial file never loses fields added in newer code.
+function mergeContent(base, override) {
   if (!override || typeof override !== 'object') return base
   return {
     contact: { ...base.contact, ...(override.contact || {}) },
@@ -23,34 +21,20 @@ export function mergeContent(base, override) {
   }
 }
 
-export function readDraft() {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY)
-    return raw ? JSON.parse(raw) : null
-  } catch {
-    return null
-  }
-}
-
 export function ContentProvider({ children }) {
-  const [content, setContent] = useState(() =>
-    mergeContent(defaultContent, readDraft()),
-  )
+  const [content, setContent] = useState(defaultContent)
 
-  // Layering: bundled defaults ← published /content.json ← local admin draft.
+  // Load public/content.json at runtime so the site can be updated by editing
+  // that one file and redeploying — no rebuild of the app logic needed.
   useEffect(() => {
     let alive = true
     fetch('/content.json')
       .then((r) => (r.ok ? r.json() : null))
       .then((published) => {
-        if (!alive || !published) return
-        let next = mergeContent(defaultContent, published)
-        const draft = readDraft()
-        if (draft) next = mergeContent(next, draft)
-        setContent(next)
+        if (alive && published) setContent(mergeContent(defaultContent, published))
       })
       .catch(() => {
-        /* offline / missing file — defaults already applied */
+        /* offline / missing file — bundled defaults already applied */
       })
     return () => {
       alive = false
@@ -58,7 +42,7 @@ export function ContentProvider({ children }) {
   }, [])
 
   return (
-    <ContentContext.Provider value={{ content, setContent }}>
+    <ContentContext.Provider value={{ content }}>
       {children}
     </ContentContext.Provider>
   )

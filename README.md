@@ -14,7 +14,6 @@ arranged directly (no online payments).
 - **GSAP** + ScrollTrigger animations
 - **i18n** — full EN/ES translations, auto-detected, toggle in navbar
 - **Light/dark themes** — warm parchment (default) and dark charcoal
-- **Admin dashboard** at `/admin` — edit texts, socials, products; upload images
 
 ## Getting started
 
@@ -24,40 +23,21 @@ npm run dev        # http://localhost:5173
 npm run build      # production build → dist/
 ```
 
-## Content & the admin dashboard
+## Editing content
 
-All editable content lives in **`public/content.json`**: contact details
-(WhatsApp, email, Instagram), hero/story texts (EN+ES), testimonials, and the
-product catalog (names, prices, descriptions, badges, images).
+All editable content lives in one file: **`public/content.json`** —
+contact details (WhatsApp, email, owner, Instagram), hero/story text (EN+ES),
+testimonials, and the product catalog (names, prices, descriptions, badges,
+images). Edit that file, redeploy, and the changes are live.
 
-Open **`/admin`** (passcode in `src/config.js` → `ADMIN_PASSCODE`,
-default `machita-fuego`). It's a split-screen visual editor: edit on the left,
-see the real site update **live** on the right (with its own EN/ES + light/dark
-preview toggles).
-
-- **Brand & Story** — hero + story text with a rich-text editor (TipTap:
-  bold, italic, lists), bilingual.
-- **Products** — add, remove, disable/enable, reorder, edit prices/descriptions,
-  and upload images.
-- **Testimonials** — add, remove, disable/enable, reorder.
-- **Contact** — WhatsApp, email, owner, Instagram.
-
-Publishing (static site, no backend):
-
-1. **Save draft** — previews changes live on that device only.
-2. **Download content.json** — exports everything; uploaded product images
-   are resized (max 800px JPEG) and embedded right in the file.
-3. Replace `public/content.json` in the project and redeploy — the changes
-   go live for everyone.
-
-The admin (and its heavy editor) is code-split, so none of it ships in the
-public site bundle — it only loads when visiting `/admin`.
-
-> The passcode is a convenience gate, not security: the dashboard can only
-> create a local draft and download a file. It cannot change the live site.
-
-Product photos can also be dropped directly into `public/products/` using the
-filenames referenced in content.json.
+- Each text field is an object like `{ "en": "...", "es": "..." }`.
+- Products and testimonials support `"enabled": false` to hide an item
+  without deleting it.
+- Product images: set `"image"` to a path in `public/products/` (or a data
+  URL). Drop photos into `public/products/` using the referenced filenames;
+  run `scripts/optimize-images.ps1` to keep them light.
+- `src/data/defaultContent.js` is the bundled fallback used if `content.json`
+  is missing — keep its shape in sync.
 
 ## Ordering flow
 
@@ -77,11 +57,11 @@ auto-detects Spanish browsers, remembers the visitor's choice, and updates
 ## Deploying (Vercel)
 
 1. Push to GitHub → import at vercel.com. `vercel.json` rewrites all paths to
-   the SPA so `/admin` and the styled 404 page work.
+   the SPA so the styled 404 page works.
 2. Before launch, replace `machita.example.com` with your real domain in
    `public/robots.txt`, `public/sitemap.xml`, and add absolute URLs to the
    OG tags in `index.html`.
-3. Update the contact details via `/admin` → download → commit content.json.
+3. Update contact details and products by editing `public/content.json`.
 
 ## Quality checks
 
@@ -95,8 +75,7 @@ npm run build    # production build
 
 - **No secrets in the client.** Orders are sent via the customer's own
   WhatsApp/email (no backend receives them), so there are no API keys to
-  leak. Contact details are intentionally public; the `/admin` passcode is a
-  convenience gate only (documented in `src/config.js`).
+  leak. Contact details are intentionally public. Safe to open-source.
 - **Checkout bot protection** (always on, invisible): a honeypot field plus a
   time-trap (`MIN_FORM_SECONDS` in `src/config.js`) silently drop automated
   submissions.
@@ -111,21 +90,19 @@ npm run build    # production build
 
 ```
 src/
-  admin/        AdminDashboard — content editor + image upload
   components/   UI + section components
   context/      Cart, Theme, Language, Content providers
   data/         defaultContent.js — fallback for content.json
   i18n/         translations.js — all EN/ES UI strings
-  lib/          whatsapp.js, email.js, format.js
-  config.js     currency + admin passcode
+  lib/          whatsapp.js, email.js, cart.js, format.js
+  config.js     currency + anti-bot settings
 public/
-  content.json  editable site content (published via /admin workflow)
+  content.json  editable site content (contact, text, products)
   logo.jpg      dark label · logo-light.jpg — cream label (light mode)
 ```
 
 ## Notes
 
 - All animations respect `prefers-reduced-motion`.
-- `/admin` is `noindex` and disallowed in robots.txt.
 - Local orders only — messaging is reflected throughout the UI in both
   languages.

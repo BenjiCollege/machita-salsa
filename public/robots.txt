@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin
 
 # Replace with your real domain before launch:
 Sitemap: https://machita.example.com/sitemap.xml

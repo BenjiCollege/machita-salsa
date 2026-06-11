@@ -1,6 +1,6 @@
 // Bundled fallback for the editable site content. The live site loads
-// public/content.json (published via the /admin dashboard) and merges it
-// over these defaults, then applies any local admin draft on top.
+// public/content.json and merges it over these defaults. To update the site,
+// edit public/content.json (or this file) and redeploy.
 //
 // Shape note: fields with { en, es } are bilingual; everything else is shared.
 

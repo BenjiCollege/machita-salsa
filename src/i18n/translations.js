@@ -1,6 +1,5 @@
 // All static UI strings in English and Spanish.
-// Editable content (products, socials, story text) lives in public/content.json
-// and is managed from the /admin dashboard.
+// Editable content (products, socials, story text) lives in public/content.json.
 
 export const translations = {
   en: {
