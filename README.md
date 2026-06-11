@@ -2,17 +2,19 @@
 
 > Hecha con fuego. Hecha con fuerza.
 
-A premium, mobile-first storefront for **Machita**, a small local handcrafted
-salsa macha brand. Built with React + Vite + Tailwind, with GSAP scroll
-animations, a localStorage cart, WhatsApp ordering, and Stripe checkout.
+A premium, bilingual (English/Español), mobile-first storefront for
+**Machita**, a small local handcrafted salsa macha brand. Orders are placed
+online and delivered to the seller by **WhatsApp** or **email** — payment is
+arranged directly (no online payments).
 
 ## Stack
 
-- **React 18** + **Vite 5**
-- **Tailwind CSS 3** (custom charcoal / gold / chile-red theme)
-- **GSAP** + ScrollTrigger (hero fade-in, floating jar, scroll reveals, cart slide-in)
-- **Stripe Checkout** (placeholder integration — see below)
-- **WhatsApp** order submission via `wa.me` deep links
+- **React 18** + **Vite 5** (no router dependency — tiny path switch)
+- **Tailwind CSS 3** — themable palette via CSS variables
+- **GSAP** + ScrollTrigger animations
+- **i18n** — full EN/ES translations, auto-detected, toggle in navbar
+- **Light/dark themes** — warm parchment (default) and dark charcoal
+- **Admin dashboard** at `/admin` — edit texts, socials, products; upload images
 
 ## Getting started
 
@@ -20,66 +22,72 @@ animations, a localStorage cart, WhatsApp ordering, and Stripe checkout.
 npm install
 npm run dev        # http://localhost:5173
 npm run build      # production build → dist/
-npm run preview    # preview the production build
 ```
 
-## Configuration
+## Content & the admin dashboard
 
-Everything you need to make it live is in **`src/config.js`**:
+All editable content lives in **`public/content.json`**: contact details
+(WhatsApp, email, Instagram), hero/story texts (EN+ES), testimonials, and the
+product catalog (names, prices, descriptions, badges, images).
 
-| Setting | What to do |
-| --- | --- |
-| `SELLER_PHONE_NUMBER` | WhatsApp number, digits only (e.g. `15551234567`) |
-| `SELLER_PHONE_DISPLAY` | Pretty version shown in the footer |
-| `INSTAGRAM_URL` / `INSTAGRAM_HANDLE` | Your Instagram |
-| `STRIPE_PUBLISHABLE_KEY` | Your `pk_live_…` / `pk_test_…` key |
-| `STRIPE_CHECKOUT_ENDPOINT` | Backend route that creates a Checkout Session |
+Open **`/admin`** (passcode in `src/config.js` → `ADMIN_PASSCODE`,
+default `machita-fuego`) to edit everything in a friendly UI:
 
-### Products
+1. **Save draft** — previews changes live on that device only.
+2. **Download content.json** — exports everything; uploaded product images
+   are resized (max 800px JPEG) and embedded right in the file.
+3. Replace `public/content.json` in the project and redeploy — the changes
+   go live for everyone.
 
-Edit **`src/data/products.js`** — prices, descriptions, and the Stripe
-`stripePriceId` for each item. Drop product photos in **`public/products/`**
-using the filenames listed there (a styled jar mockup shows until you do).
+> The passcode is a convenience gate, not security: the dashboard can only
+> create a local draft and download a file. It cannot change the live site.
 
-### Stripe checkout
+Product photos can also be dropped directly into `public/products/` using the
+filenames referenced in content.json.
 
-The backend is included: **`api/create-checkout-session.js`** deploys
-automatically as a serverless function on Vercel. To go live:
+## Ordering flow
 
-1. Set `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY` env vars in your
-   hosting dashboard (see `.env.example`).
-2. Create Prices in Stripe and paste their ids into `src/data/products.js`
-   **and** the `ALLOWED_PRICE_IDS` allowlist in the API function.
+- Cart persists to `localStorage`; checkout collects name, phone,
+  delivery/pickup, address, preferred time and notes with validation.
+- **WhatsApp** — opens `wa.me/<number>` with the full order summary.
+- **Email** — opens the customer's mail app via `mailto:` with the same
+  summary pre-filled.
+- Order messages are generated in the customer's current language.
 
-After payment, Stripe redirects to `/?checkout=success`, which clears the
-cart and shows a confirmation banner. Until keys are added, the card button
-shows a helpful message and customers can still order via WhatsApp.
+## Languages
 
-### Light & dark mode
+`src/i18n/translations.js` holds every UI string in EN and ES. The site
+auto-detects Spanish browsers, remembers the visitor's choice, and updates
+`<html lang>`, the page title and meta description on toggle.
 
-The site ships with two themes — warm parchment light mode (the default) and
-dark charcoal — toggled from the navbar and persisted to `localStorage`. The
-logo swaps automatically:
+## Deploying (Vercel)
 
-- `public/logo.jpg` — dark label (dark mode; optimized — the full-resolution
-  original is kept in `brand-assets/`)
-- `public/logo-light.png` — cream label (light mode; falls back to the dark
-  label if missing)
+1. Push to GitHub → import at vercel.com. `vercel.json` rewrites all paths to
+   the SPA so `/admin` and the styled 404 page work.
+2. Before launch, replace `machita.example.com` with your real domain in
+   `public/robots.txt`, `public/sitemap.xml`, and add absolute URLs to the
+   OG tags in `index.html`.
+3. Update the contact details via `/admin` → download → commit content.json.
 
 ## Structure
 
 ```
 src/
-  components/   UI + section components (Hero, Products, CartDrawer, …)
-  context/      CartContext — cart state + localStorage persistence
-  data/         products.js — the catalog
-  hooks/        useReveal — GSAP scroll-reveal helper
-  lib/          whatsapp.js, checkout.js, format.js
-  config.js     all the things you edit to go live
+  admin/        AdminDashboard — content editor + image upload
+  components/   UI + section components
+  context/      Cart, Theme, Language, Content providers
+  data/         defaultContent.js — fallback for content.json
+  i18n/         translations.js — all EN/ES UI strings
+  lib/          whatsapp.js, email.js, format.js
+  config.js     currency + admin passcode
+public/
+  content.json  editable site content (published via /admin workflow)
+  logo.jpg      dark label · logo-light.png — cream label (light mode)
 ```
 
 ## Notes
 
-- Cart persists to `localStorage` (`machita-cart-v1`).
 - All animations respect `prefers-reduced-motion`.
-- Local orders only — messaging is reflected throughout the UI.
+- `/admin` is `noindex` and disallowed in robots.txt.
+- Local orders only — messaging is reflected throughout the UI in both
+  languages.

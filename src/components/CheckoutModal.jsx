@@ -1,21 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import { useCart } from '../context/CartContext.jsx'
+import { useLang } from '../context/LanguageContext.jsx'
+import { useContent } from '../context/ContentContext.jsx'
 import { formatPrice } from '../lib/format.js'
-import { WhatsAppIcon, StripeIcon } from './Icons.jsx'
+import { WhatsAppIcon, MailIcon } from './Icons.jsx'
 import { buildOrderMessage, buildWhatsAppUrl } from '../lib/whatsapp.js'
-import { startStripeCheckout } from '../lib/checkout.js'
+import { buildOrderMailto } from '../lib/email.js'
 
 const EMPTY = { name: '', phone: '', address: '', time: '', notes: '' }
 
 export default function CheckoutModal() {
   const { items, subtotal, isCheckoutOpen, closeCheckout } = useCart()
+  const { lang, t } = useLang()
+  const { content } = useContent()
 
   const [fulfillment, setFulfillment] = useState('delivery')
   const [form, setForm] = useState(EMPTY)
   const [touched, setTouched] = useState({})
-  const [stripeError, setStripeError] = useState('')
-  const [loading, setLoading] = useState(false)
 
   const overlayRef = useRef(null)
   const panelRef = useRef(null)
@@ -70,47 +72,41 @@ export default function CheckoutModal() {
 
   // ── Validation ──────────────────────────────────────────────────────────
   const errors = {}
-  if (!form.name.trim()) errors.name = 'Please enter your name.'
+  if (!form.name.trim()) errors.name = t.checkout.errName
   const phoneDigits = form.phone.replace(/\D/g, '')
-  if (!form.phone.trim()) errors.phone = 'Please enter your phone number.'
-  else if (phoneDigits.length < 7) errors.phone = 'Enter a valid phone number.'
+  if (!form.phone.trim()) errors.phone = t.checkout.errPhone
+  else if (phoneDigits.length < 7) errors.phone = t.checkout.errPhoneValid
   if (fulfillment === 'delivery' && !form.address.trim())
-    errors.address = 'Address is required for delivery.'
+    errors.address = t.checkout.errAddress
 
   const isValid = Object.keys(errors).length === 0 && items.length > 0
 
-  const update = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
-  const blur = (key) => () => setTouched((t) => ({ ...t, [key]: true }))
+  const update = (key) => (e) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }))
+  const blur = (key) => () => setTouched((tt) => ({ ...tt, [key]: true }))
   const showError = (key) => touched[key] && errors[key]
+
+  const order = { items, subtotal, customer: form, fulfillment, lang }
 
   const handleWhatsApp = () => {
     if (!isValid) {
       setTouched({ name: true, phone: true, address: true })
       return
     }
-    const message = buildOrderMessage({
-      items,
-      subtotal,
-      customer: form,
-      fulfillment,
-    })
-    window.open(buildWhatsAppUrl(message), '_blank', 'noopener,noreferrer')
+    const message = buildOrderMessage(order)
+    window.open(
+      buildWhatsAppUrl(content.contact.whatsappNumber, message),
+      '_blank',
+      'noopener,noreferrer',
+    )
   }
 
-  const handleStripe = async () => {
+  const handleEmail = () => {
     if (!isValid) {
       setTouched({ name: true, phone: true, address: true })
       return
     }
-    setStripeError('')
-    setLoading(true)
-    try {
-      await startStripeCheckout({ items, customer: form, fulfillment })
-    } catch (err) {
-      setStripeError(err.message || 'Something went wrong. Try WhatsApp instead.')
-    } finally {
-      setLoading(false)
-    }
+    window.location.href = buildOrderMailto(content.contact.email, order)
   }
 
   const fieldClass = (key) =>
@@ -134,21 +130,21 @@ export default function CheckoutModal() {
       <div
         ref={panelRef}
         role="dialog"
-        aria-label="Checkout"
+        aria-label={t.checkout.title}
         className="relative my-4 w-full max-w-3xl overflow-hidden rounded-3xl border border-gold/15 bg-charcoal-800 shadow-2xl"
       >
         <header className="flex items-center justify-between border-b border-gold/10 px-6 py-4">
           <div>
-            <h2 className="font-display text-2xl font-bold text-gold">Checkout</h2>
-            <p className="text-xs text-cream-dim">
-              Local orders only · drop-off, pickup, or delivery
-            </p>
+            <h2 className="font-display text-2xl font-bold text-gold">
+              {t.checkout.title}
+            </h2>
+            <p className="text-xs text-cream-dim">{t.checkout.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={closeCheckout}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream-dim transition hover:bg-gold/10 hover:text-gold"
-            aria-label="Close checkout"
+            aria-label={t.checkout.close}
           >
             ✕
           </button>
@@ -158,10 +154,10 @@ export default function CheckoutModal() {
           {/* ── Cart summary ── */}
           <div className="border-b border-gold/10 bg-charcoal-900/40 p-6 md:border-b-0 md:border-r">
             <h3 className="mb-4 text-sm font-semibold uppercase tracking-[0.2em] text-gold/80">
-              Order summary
+              {t.checkout.summary}
             </h3>
             {items.length === 0 ? (
-              <p className="text-sm text-cream-dim">Your cart is empty.</p>
+              <p className="text-sm text-cream-dim">{t.checkout.emptyCart}</p>
             ) : (
               <ul className="space-y-3">
                 {items.map((i) => (
@@ -181,15 +177,14 @@ export default function CheckoutModal() {
             )}
             <div className="mt-5 flex items-center justify-between border-t border-gold/10 pt-4">
               <span className="text-sm uppercase tracking-wide text-cream-dim">
-                Subtotal
+                {t.checkout.subtotal}
               </span>
               <span className="font-display text-2xl font-bold text-gold">
                 {formatPrice(subtotal)}
               </span>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-cream-dim/70">
-              Delivery/pickup details are confirmed after you order. Taxes or
-              delivery fees, if any, are arranged directly.
+              {t.checkout.note}
             </p>
           </div>
 
@@ -198,12 +193,12 @@ export default function CheckoutModal() {
             {/* Fulfillment selector */}
             <div className="mb-5">
               <span className="mb-2 block text-sm font-medium text-cream">
-                How would you like to get it?
+                {t.checkout.fulfillmentQ}
               </span>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { id: 'delivery', label: 'Delivery / drop-off' },
-                  { id: 'pickup', label: 'Pickup' },
+                  { id: 'delivery', label: t.checkout.delivery },
+                  { id: 'pickup', label: t.checkout.pickup },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -225,7 +220,7 @@ export default function CheckoutModal() {
               <div>
                 <input
                   className={fieldClass('name')}
-                  placeholder="Full name *"
+                  placeholder={t.checkout.name}
                   value={form.name}
                   onChange={update('name')}
                   onBlur={blur('name')}
@@ -239,13 +234,15 @@ export default function CheckoutModal() {
                 <input
                   type="tel"
                   className={fieldClass('phone')}
-                  placeholder="Phone number *"
+                  placeholder={t.checkout.phone}
                   value={form.phone}
                   onChange={update('phone')}
                   onBlur={blur('phone')}
                 />
                 {showError('phone') && (
-                  <p className="mt-1 text-xs text-chile-light">{errors.phone}</p>
+                  <p className="mt-1 text-xs text-chile-light">
+                    {errors.phone}
+                  </p>
                 )}
               </div>
 
@@ -253,7 +250,7 @@ export default function CheckoutModal() {
                 <div>
                   <input
                     className={fieldClass('address')}
-                    placeholder="Delivery address *"
+                    placeholder={t.checkout.address}
                     value={form.address}
                     onChange={update('address')}
                     onBlur={blur('address')}
@@ -270,8 +267,8 @@ export default function CheckoutModal() {
                 className={fieldClass('time')}
                 placeholder={
                   fulfillment === 'pickup'
-                    ? 'Preferred pickup time (optional)'
-                    : 'Preferred drop-off time (optional)'
+                    ? t.checkout.timePickup
+                    : t.checkout.timeDelivery
                 }
                 value={form.time}
                 onChange={update('time')}
@@ -280,7 +277,7 @@ export default function CheckoutModal() {
               <textarea
                 rows={2}
                 className={`${fieldClass('notes')} resize-none`}
-                placeholder="Notes (optional)"
+                placeholder={t.checkout.notes}
                 value={form.notes}
                 onChange={update('notes')}
               />
@@ -294,26 +291,21 @@ export default function CheckoutModal() {
                 disabled={!isValid}
                 className="btn-whatsapp w-full"
               >
-                <WhatsAppIcon /> Order via WhatsApp
+                <WhatsAppIcon /> {t.checkout.orderWhatsApp}
               </button>
               <button
                 type="button"
-                onClick={handleStripe}
-                disabled={!isValid || loading}
+                onClick={handleEmail}
+                disabled={!isValid}
                 className="btn-primary w-full"
               >
-                <StripeIcon /> {loading ? 'Starting checkout…' : 'Pay online with card'}
+                <MailIcon width={18} height={18} /> {t.checkout.orderEmail}
               </button>
             </div>
 
             {!isValid && items.length > 0 && (
               <p className="mt-3 text-center text-xs text-cream-dim/70">
-                Fill in the required fields (*) to place your order.
-              </p>
-            )}
-            {stripeError && (
-              <p className="mt-3 rounded-lg border border-chile/40 bg-chile/10 px-3 py-2 text-center text-xs text-cream">
-                {stripeError}
+                {t.checkout.fillRequired}
               </p>
             )}
           </div>

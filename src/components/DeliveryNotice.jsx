@@ -1,7 +1,9 @@
 import { useReveal } from '../hooks/useReveal.js'
+import { useLang } from '../context/LanguageContext.jsx'
 
 export default function DeliveryNotice() {
   const scope = useReveal()
+  const { t } = useLang()
 
   return (
     <section ref={scope} className="px-5 py-10 sm:px-8">
@@ -12,12 +14,10 @@ export default function DeliveryNotice() {
           </span>
           <div>
             <h3 className="font-display text-xl font-bold text-gold">
-              Local orders only
+              {t.delivery.heading}
             </h3>
             <p className="mt-1 text-sm leading-relaxed text-cream-dim">
-              Machita is currently available for local orders only. Drop-off and
-              pickup availability may vary — we’ll confirm the details with you
-              when you order.
+              {t.delivery.body}
             </p>
           </div>
         </div>

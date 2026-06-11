@@ -2,11 +2,21 @@ import { useEffect, useRef } from 'react'
 import { gsap } from 'gsap'
 import QuantitySelector from './QuantitySelector.jsx'
 import { useCart } from '../context/CartContext.jsx'
+import { useLang } from '../context/LanguageContext.jsx'
 import { formatPrice } from '../lib/format.js'
 
 export default function CartDrawer() {
-  const { items, subtotal, count, setQty, removeItem, isCartOpen, closeCart, openCheckout } =
-    useCart()
+  const {
+    items,
+    subtotal,
+    count,
+    setQty,
+    removeItem,
+    isCartOpen,
+    closeCart,
+    openCheckout,
+  } = useCart()
+  const { t } = useLang()
 
   const overlayRef = useRef(null)
   const panelRef = useRef(null)
@@ -80,17 +90,18 @@ export default function CartDrawer() {
         ref={panelRef}
         className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l border-gold/15 bg-charcoal-800 shadow-2xl"
         role="dialog"
-        aria-label="Your cart"
+        aria-label={t.cart.title}
       >
         <header className="flex items-center justify-between border-b border-gold/10 px-5 py-4">
           <h2 className="font-display text-xl font-bold text-gold">
-            Your cart {count > 0 && <span className="text-cream-dim">· {count}</span>}
+            {t.cart.title}{' '}
+            {count > 0 && <span className="text-cream-dim">· {count}</span>}
           </h2>
           <button
             type="button"
             onClick={closeCart}
             className="flex h-9 w-9 items-center justify-center rounded-full text-cream-dim transition hover:bg-gold/10 hover:text-gold"
-            aria-label="Close cart"
+            aria-label={t.cart.close}
           >
             ✕
           </button>
@@ -101,14 +112,14 @@ export default function CartDrawer() {
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center text-cream-dim">
               <span className="mb-3 text-5xl">🌶️</span>
-              <p className="font-display text-lg">Your cart is empty</p>
-              <p className="mt-1 text-sm">Add a jar of Machita to get started.</p>
+              <p className="font-display text-lg">{t.cart.empty}</p>
+              <p className="mt-1 text-sm">{t.cart.emptyHint}</p>
               <button
                 type="button"
                 onClick={closeCart}
                 className="btn-outline mt-6"
               >
-                Browse the collection
+                {t.cart.browse}
               </button>
             </div>
           ) : (
@@ -130,9 +141,9 @@ export default function CartDrawer() {
                         type="button"
                         onClick={() => removeItem(i.id)}
                         className="text-xs text-cream-dim transition hover:text-chile-light"
-                        aria-label={`Remove ${i.name}`}
+                        aria-label={`${t.cart.remove} ${i.name}`}
                       >
-                        Remove
+                        {t.cart.remove}
                       </button>
                     </div>
                     <div className="mt-3 flex items-center justify-between">
@@ -156,7 +167,7 @@ export default function CartDrawer() {
           <footer className="border-t border-gold/10 px-5 py-4">
             <div className="mb-4 flex items-center justify-between">
               <span className="text-sm uppercase tracking-wide text-cream-dim">
-                Subtotal
+                {t.cart.subtotal}
               </span>
               <span className="font-display text-2xl font-bold text-gold">
                 {formatPrice(subtotal)}
@@ -167,10 +178,10 @@ export default function CartDrawer() {
               onClick={openCheckout}
               className="btn-primary w-full"
             >
-              Checkout
+              {t.cart.checkout}
             </button>
             <p className="mt-3 text-center text-xs text-cream-dim/70">
-              Local orders only · Pay online or order via WhatsApp
+              {t.cart.footnote}
             </p>
           </footer>
         )}

@@ -3,11 +3,15 @@ import { gsap } from 'gsap'
 import JarMockup from './JarMockup.jsx'
 import BrandLogo from './BrandLogo.jsx'
 import { WhatsAppIcon } from './Icons.jsx'
+import { useLang } from '../context/LanguageContext.jsx'
+import { useContent } from '../context/ContentContext.jsx'
 import { buildWhatsAppUrl } from '../lib/whatsapp.js'
 
 export default function Hero() {
   const root = useRef(null)
   const [logoOk, setLogoOk] = useState(true)
+  const { lang, t } = useLang()
+  const { content } = useContent()
 
   useEffect(() => {
     const prefersReduced = window.matchMedia(
@@ -25,7 +29,7 @@ export default function Hero() {
           stagger: 0.14,
           delay: 0.15,
         })
-        // Jar floats in, then loops
+        // Logo floats in, then loops via the CSS animation
         gsap.from('[data-jar]', {
           opacity: 0,
           y: 40,
@@ -41,7 +45,8 @@ export default function Hero() {
   }, [])
 
   const generalWhatsApp = buildWhatsAppUrl(
-    '¡Hola Machita! 🌶️ I would like to place a local order. What do you have available?',
+    content.contact.whatsappNumber,
+    t.hero.whatsappGreeting,
   )
 
   return (
@@ -54,7 +59,7 @@ export default function Hero() {
         {/* Copy */}
         <div className="text-center md:text-left">
           <span data-hero className="eyebrow">
-            Salsa Macha · Hecha en casa
+            {t.hero.eyebrow}
           </span>
 
           <h1
@@ -75,8 +80,7 @@ export default function Hero() {
             data-hero
             className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-dim md:mx-0"
           >
-            Handcrafted salsa macha made with toasted chiles, garlic, nuts,
-            seeds, and bold local flavor.
+            {content.hero.description[lang]}
           </p>
 
           <div
@@ -84,7 +88,7 @@ export default function Hero() {
             className="mt-8 flex flex-col items-center gap-3 sm:flex-row md:justify-start"
           >
             <a href="#products" className="btn-primary w-full sm:w-auto">
-              Order Now
+              {t.hero.orderNow}
             </a>
             <a
               href={generalWhatsApp}
@@ -92,12 +96,15 @@ export default function Hero() {
               rel="noopener noreferrer"
               className="btn-whatsapp w-full sm:w-auto"
             >
-              <WhatsAppIcon /> Order on WhatsApp
+              <WhatsAppIcon /> {t.hero.orderWhatsApp}
             </a>
           </div>
 
-          <p data-hero className="mt-5 text-xs uppercase tracking-[0.25em] text-cream-dim/70">
-            🌶️ Local orders only · Made in small batches
+          <p
+            data-hero
+            className="mt-5 text-xs uppercase tracking-[0.25em] text-cream-dim/70"
+          >
+            {t.hero.badge}
           </p>
         </div>
 

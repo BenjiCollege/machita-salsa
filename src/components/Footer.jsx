@@ -1,15 +1,16 @@
 import { WhatsAppIcon } from './Icons.jsx'
 import BrandLogo from './BrandLogo.jsx'
-import {
-  INSTAGRAM_URL,
-  INSTAGRAM_HANDLE,
-  SELLER_PHONE_DISPLAY,
-} from '../config.js'
+import { useLang } from '../context/LanguageContext.jsx'
+import { useContent } from '../context/ContentContext.jsx'
 import { buildWhatsAppUrl } from '../lib/whatsapp.js'
 
 export default function Footer() {
-  const year = 2026
-  const wa = buildWhatsAppUrl('¡Hola Machita! 🌶️')
+  const year = new Date().getFullYear()
+  const { t } = useLang()
+  const { content } = useContent()
+  const { contact } = content
+
+  const wa = buildWhatsAppUrl(contact.whatsappNumber, '¡Hola Machita! 🌶️')
 
   return (
     <footer className="border-t border-gold/10 bg-charcoal-900 px-5 py-12 sm:px-8">
@@ -27,34 +28,32 @@ export default function Footer() {
           <p className="mt-3 font-display text-sm italic text-cream-dim">
             Hecha con fuego. Hecha con fuerza.
           </p>
-          <p className="mt-4 max-w-xs text-sm text-cream-dim">
-            Handcrafted salsa macha, made locally in small batches.
-          </p>
+          <p className="mt-4 max-w-xs text-sm text-cream-dim">{t.footer.blurb}</p>
         </div>
 
         <div>
           <h4 className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-gold/80">
-            Explore
+            {t.footer.explore}
           </h4>
           <ul className="space-y-2 text-sm text-cream-dim">
             <li>
               <a href="#products" className="transition hover:text-gold">
-                Shop
+                {t.footer.links.shop}
               </a>
             </li>
             <li>
               <a href="#story" className="transition hover:text-gold">
-                Our story
+                {t.footer.links.story}
               </a>
             </li>
             <li>
               <a href="#how-to-use" className="transition hover:text-gold">
-                How to use
+                {t.footer.links.howto}
               </a>
             </li>
             <li>
               <a href="#faq" className="transition hover:text-gold">
-                FAQ
+                {t.footer.links.faq}
               </a>
             </li>
           </ul>
@@ -62,17 +61,17 @@ export default function Footer() {
 
         <div>
           <h4 className="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-gold/80">
-            Connect
+            {t.footer.connect}
           </h4>
           <ul className="space-y-2 text-sm text-cream-dim">
             <li>
               <a
-                href={INSTAGRAM_URL}
+                href={contact.instagramUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 transition hover:text-gold"
               >
-                📷 Instagram {INSTAGRAM_HANDLE}
+                📷 Instagram {contact.instagramHandle}
               </a>
             </li>
             <li>
@@ -83,17 +82,27 @@ export default function Footer() {
                 className="inline-flex items-center gap-2 transition hover:text-gold"
               >
                 <WhatsAppIcon width={16} height={16} /> WhatsApp{' '}
-                {SELLER_PHONE_DISPLAY}
+                {contact.phoneDisplay}
               </a>
             </li>
-            <li className="pt-1 text-cream-dim/70">📍 Local orders only</li>
+            <li>
+              <a
+                href={`mailto:${contact.email}`}
+                className="inline-flex items-center gap-2 transition hover:text-gold"
+              >
+                ✉️ {contact.email}
+              </a>
+            </li>
+            <li className="pt-1 text-cream-dim/70">{t.footer.localOnly}</li>
           </ul>
         </div>
       </div>
 
       <div className="container-max mt-10 flex flex-col items-center justify-between gap-3 border-t border-gold/10 pt-6 text-xs text-cream-dim/60 sm:flex-row">
-        <p>© {year} Machita. All rights reserved.</p>
-        <p>Made with fuego 🔥 — local, handcrafted, family-owned.</p>
+        <p>
+          © {year} Machita. {t.footer.rights}
+        </p>
+        <p>{t.footer.madeWith}</p>
       </div>
     </footer>
   )

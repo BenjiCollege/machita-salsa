@@ -90,8 +90,9 @@ export const MoonIcon = (p) => (
   </svg>
 )
 
-export const StripeIcon = (p) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" width={18} height={18} {...p}>
-    <path d="M13.5 6.2c-1 0-1.6.3-1.6.9 0 .7.9 1 2 1.4 1.8.6 4.2 1.4 4.2 4.3 0 2.8-2.2 4.3-5.4 4.3-1.3 0-2.8-.3-4.2-.9v-3.3c1.3.7 3 1.2 4.2 1.2 1.1 0 1.7-.3 1.7-1 0-.8-1-1.2-2.1-1.6-1.7-.6-4-1.4-4-4.1 0-2.7 2.1-4.3 5.2-4.3 1.3 0 2.5.2 3.8.7v3.2c-1.2-.6-2.6-1-3.8-1Z" />
+export const MailIcon = (p) => (
+  <svg {...base} {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
   </svg>
 )

@@ -9,9 +9,17 @@ import FAQ from './components/FAQ.jsx'
 import Footer from './components/Footer.jsx'
 import CartDrawer from './components/CartDrawer.jsx'
 import CheckoutModal from './components/CheckoutModal.jsx'
-import OrderStatusBanner from './components/OrderStatusBanner.jsx'
+import NotFound from './components/NotFound.jsx'
+import AdminDashboard from './admin/AdminDashboard.jsx'
 
+// Minimal path routing (no router dependency). vercel.json rewrites every
+// path to index.html so deep links and the 404 view work in production.
 export default function App() {
+  const path = window.location.pathname.replace(/\/+$/, '') || '/'
+
+  if (path === '/admin') return <AdminDashboard />
+  if (path !== '/') return <NotFound />
+
   return (
     <>
       <Navbar />
@@ -29,7 +37,6 @@ export default function App() {
       {/* Overlays */}
       <CartDrawer />
       <CheckoutModal />
-      <OrderStatusBanner />
     </>
   )
 }

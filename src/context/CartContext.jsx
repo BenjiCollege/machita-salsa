@@ -39,7 +39,6 @@ function reducer(state, action) {
           name: product.name,
           size: product.size,
           price: product.price,
-          stripePriceId: product.stripePriceId,
           qty,
         },
       ]

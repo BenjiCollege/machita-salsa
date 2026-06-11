@@ -1,19 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useCart } from '../context/CartContext.jsx'
 import { useTheme } from '../context/ThemeContext.jsx'
+import { useLang } from '../context/LanguageContext.jsx'
 import { CartIcon, MoonIcon, SunIcon } from './Icons.jsx'
 import BrandLogo from './BrandLogo.jsx'
-
-const links = [
-  { href: '#products', label: 'Shop' },
-  { href: '#story', label: 'Story' },
-  { href: '#how-to-use', label: 'How to use' },
-  { href: '#faq', label: 'FAQ' },
-]
 
 export default function Navbar() {
   const { count, openCart } = useCart()
   const { theme, toggleTheme } = useTheme()
+  const { lang, toggleLang, t } = useLang()
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -22,6 +17,13 @@ export default function Navbar() {
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
+
+  const links = [
+    { href: '#products', label: t.nav.shop },
+    { href: '#story', label: t.nav.story },
+    { href: '#how-to-use', label: t.nav.howto },
+    { href: '#faq', label: t.nav.faq },
+  ]
 
   return (
     <header
@@ -37,7 +39,7 @@ export default function Navbar() {
             alt="Machita"
             className="h-9 w-9 rounded-full object-cover ring-1 ring-gold/30"
           />
-          <span className="font-display text-2xl font-bold tracking-wide text-gold">
+          <span className="hidden font-display text-2xl font-bold tracking-wide text-gold xs:inline sm:inline">
             Machita
           </span>
         </a>
@@ -58,6 +60,16 @@ export default function Navbar() {
         <div className="flex items-center gap-2">
           <button
             type="button"
+            onClick={toggleLang}
+            className="flex h-10 items-center justify-center rounded-full border border-gold/30 px-3 text-xs font-bold uppercase tracking-wider text-gold transition hover:border-gold hover:bg-gold/10"
+            aria-label={lang === 'en' ? 'Cambiar a español' : 'Switch to English'}
+            title={lang === 'en' ? 'Español' : 'English'}
+          >
+            {lang === 'en' ? 'ES' : 'EN'}
+          </button>
+
+          <button
+            type="button"
             onClick={toggleTheme}
             className="flex h-10 w-10 items-center justify-center rounded-full border border-gold/30 text-gold transition hover:border-gold hover:bg-gold/10"
             aria-label={
@@ -76,10 +88,12 @@ export default function Navbar() {
             type="button"
             onClick={openCart}
             className="relative flex items-center gap-2 rounded-full border border-gold/30 px-4 py-2 text-gold transition hover:border-gold hover:bg-gold/10"
-            aria-label="Open cart"
+            aria-label={t.cart.open}
           >
             <CartIcon width={20} height={20} />
-            <span className="hidden text-sm font-semibold sm:inline">Cart</span>
+            <span className="hidden text-sm font-semibold sm:inline">
+              {t.nav.cart}
+            </span>
             {count > 0 && (
               <span className="absolute -right-1.5 -top-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-chile px-1 text-xs font-bold text-white">
                 {count}

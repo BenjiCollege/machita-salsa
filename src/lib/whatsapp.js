@@ -1,28 +1,36 @@
-import { SELLER_PHONE_NUMBER } from '../config.js'
+import { translations } from '../i18n/translations.js'
 import { formatPrice } from './format.js'
 
 // Build a wa.me link with a fully encoded text message.
-export function buildWhatsAppUrl(text) {
-  return `https://wa.me/${SELLER_PHONE_NUMBER}?text=${encodeURIComponent(text)}`
+export function buildWhatsAppUrl(phoneNumber, text) {
+  return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(text)}`
 }
 
 // Quick single-product order (used by the per-card WhatsApp button).
-export function buildQuickOrderMessage(product, qty = 1) {
+export function buildQuickOrderMessage(product, qty, lang) {
+  const o = translations[lang].order
   return [
-    '¡Hola Machita! 🌶️',
+    o.greeting,
     '',
-    'I would like to order:',
+    o.quickIntro,
     `• ${product.name} (${product.size}) × ${qty} — ${formatPrice(
       product.price * qty,
     )}`,
     '',
-    'Is this available for local delivery / pickup?',
+    o.quickAvailable,
   ].join('\n')
 }
 
-// Full cart + customer details order summary.
-export function buildOrderMessage({ items, subtotal, customer, fulfillment }) {
-  const lines = ['¡Hola Machita! 🌶️', '', 'I would like to place an order:', '']
+// Full cart + customer details order summary. `markdown: true` uses WhatsApp
+// *bold* markers; plain text is used for the email body.
+export function buildOrderMessage(
+  { items, subtotal, customer, fulfillment, lang },
+  { markdown = true } = {},
+) {
+  const o = translations[lang].order
+  const b = (s) => (markdown ? `*${s}*` : s)
+
+  const lines = [o.greeting, '', o.intro, '']
 
   items.forEach((i) => {
     lines.push(
@@ -30,24 +38,26 @@ export function buildOrderMessage({ items, subtotal, customer, fulfillment }) {
     )
   })
 
-  lines.push('', `*Subtotal: ${formatPrice(subtotal)}*`, '')
+  lines.push('', b(`${o.subtotal}: ${formatPrice(subtotal)}`), '')
   lines.push('— — —')
   lines.push(
-    `*Fulfillment:* ${fulfillment === 'pickup' ? 'Pickup' : 'Delivery / drop-off'}`,
+    `${b(o.fulfillment + ':')} ${
+      fulfillment === 'pickup' ? o.pickupOpt : o.deliveryOpt
+    }`,
   )
-  lines.push(`*Name:* ${customer.name}`)
-  lines.push(`*Phone:* ${customer.phone}`)
+  lines.push(`${b(o.name + ':')} ${customer.name}`)
+  lines.push(`${b(o.phone + ':')} ${customer.phone}`)
 
   if (fulfillment === 'delivery') {
-    lines.push(`*Address:* ${customer.address}`)
+    lines.push(`${b(o.address + ':')} ${customer.address}`)
   }
   if (customer.time) {
-    lines.push(`*Preferred time:* ${customer.time}`)
+    lines.push(`${b(o.time + ':')} ${customer.time}`)
   }
   if (customer.notes) {
-    lines.push(`*Notes:* ${customer.notes}`)
+    lines.push(`${b(o.notes + ':')} ${customer.notes}`)
   }
 
-  lines.push('', '¡Gracias! 🔥')
+  lines.push('', o.thanks)
   return lines.join('\n')
 }

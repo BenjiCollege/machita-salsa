@@ -1,7 +1,11 @@
 import { useReveal } from '../hooks/useReveal.js'
+import { useLang } from '../context/LanguageContext.jsx'
+import { useContent } from '../context/ContentContext.jsx'
 
 export default function BrandStory() {
   const scope = useReveal()
+  const { lang, t } = useLang()
+  const { content } = useContent()
 
   return (
     <section id="story" ref={scope} className="section-pad">
@@ -16,7 +20,7 @@ export default function BrandStory() {
                   est.
                 </div>
                 <p className="px-8 font-display text-lg italic text-cream">
-                  “Una receta de familia, hecha con cariño.”
+                  {t.story.quote}
                 </p>
               </div>
             </div>
@@ -25,40 +29,28 @@ export default function BrandStory() {
 
         {/* Copy */}
         <div className="md:col-span-3">
-          <span className="eyebrow reveal">Nuestra historia</span>
+          <span className="eyebrow reveal">{t.story.eyebrow}</span>
           <h2 className="reveal font-display text-4xl font-bold text-cream sm:text-5xl">
-            Born in a home kitchen,
-            <span className="text-gold"> made to share.</span>
+            {t.story.heading1}
+            <span className="text-gold">{t.story.heading2}</span>
           </h2>
           <div className="mt-6 space-y-4 text-base leading-relaxed text-cream-dim">
-            <p className="reveal">
-              Machita started the way the best things do — at a family table.
-              A small, local, homemade salsa macha brand inspired by the women
-              who raised us, the traditions they carried, and the fire they
-              cooked with.
-            </p>
-            <p className="reveal">
-              Every batch is toasted slowly and made by hand in small
-              quantities, using chiles, garlic, nuts and seeds. No factory, no
-              shortcuts — just real flavor, the way our familia has always made
-              it.
-            </p>
+            <p className="reveal">{content.story.p1[lang]}</p>
+            <p className="reveal">{content.story.p2[lang]}</p>
             <p className="reveal font-display text-xl italic text-gold">
-              Hecha con fuego. Hecha con fuerza.
+              {t.story.tagline}
             </p>
           </div>
 
           <div className="reveal mt-8 flex flex-wrap gap-3 text-sm">
-            {['Small batch', 'Family recipe', 'Locally made', 'No preservatives'].map(
-              (tag) => (
-                <span
-                  key={tag}
-                  className="rounded-full border border-gold/25 bg-charcoal-700/50 px-4 py-1.5 text-cream-dim"
-                >
-                  {tag}
-                </span>
-              ),
-            )}
+            {t.story.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-gold/25 bg-charcoal-700/50 px-4 py-1.5 text-cream-dim"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
         </div>
       </div>
