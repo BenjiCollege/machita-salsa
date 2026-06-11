@@ -99,6 +99,7 @@ export const translations = {
       localOnly: '📍 Local orders only',
       rights: 'All rights reserved.',
       madeWith: 'Made with fuego 🔥 — local, handcrafted, family-owned.',
+      ownedBy: 'Family-owned by {owner}',
     },
     cart: {
       title: 'Your cart',
@@ -111,6 +112,8 @@ export const translations = {
       footnote: 'Local orders only · Order by WhatsApp or email',
       close: 'Close cart',
       open: 'Open cart',
+      upgradeTitle: 'Upgraded to a Gift Pack 🎁',
+      upgradeBody: '4 single jars were bundled into a 4-pack — you saved {amount}.',
     },
     checkout: {
       title: 'Checkout',
@@ -257,6 +260,7 @@ export const translations = {
       localOnly: '📍 Solo pedidos locales',
       rights: 'Todos los derechos reservados.',
       madeWith: 'Hecha con fuego 🔥 — local, artesanal, de familia.',
+      ownedBy: 'Negocio familiar de {owner}',
     },
     cart: {
       title: 'Tu carrito',
@@ -269,6 +273,8 @@ export const translations = {
       footnote: 'Solo pedidos locales · Ordena por WhatsApp o correo',
       close: 'Cerrar carrito',
       open: 'Abrir carrito',
+      upgradeTitle: 'Mejorado a Paquete de 4 🎁',
+      upgradeBody: '4 frascos se juntaron en un paquete de 4 — ahorraste {amount}.',
     },
     checkout: {
       title: 'Tu pedido',

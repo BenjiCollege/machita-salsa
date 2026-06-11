@@ -15,6 +15,9 @@ export default function CartDrawer() {
     isCartOpen,
     closeCart,
     openCheckout,
+    upgradeNotice,
+    packSavings,
+    dismissUpgradeNotice,
   } = useCart()
   const { t } = useLang()
 
@@ -109,6 +112,29 @@ export default function CartDrawer() {
 
         {/* Items */}
         <div className="flex-1 overflow-y-auto px-5 py-4">
+          {upgradeNotice && (
+            <div className="mb-4 flex items-start gap-3 rounded-xl border border-gold/40 bg-gold/10 px-4 py-3">
+              <span className="text-xl" aria-hidden>
+                🎁
+              </span>
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-gold">
+                  {t.cart.upgradeTitle}
+                </p>
+                <p className="mt-0.5 text-xs text-cream-dim">
+                  {t.cart.upgradeBody.replace('{amount}', formatPrice(packSavings))}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={dismissUpgradeNotice}
+                className="text-cream-dim transition hover:text-gold"
+                aria-label={t.cart.close}
+              >
+                ✕
+              </button>
+            </div>
+          )}
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center text-cream-dim">
               <span className="mb-3 text-5xl">🌶️</span>

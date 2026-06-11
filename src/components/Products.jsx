@@ -20,7 +20,7 @@ export default function Products() {
           <p className="reveal mt-4 text-cream-dim">{t.products.sub}</p>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mx-auto grid max-w-3xl grid-cols-1 gap-6 sm:grid-cols-2">
           {content.products.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

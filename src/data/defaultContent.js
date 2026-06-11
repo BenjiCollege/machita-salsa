@@ -7,9 +7,10 @@
 export const defaultContent = {
   contact: {
     // WhatsApp number in international format, DIGITS ONLY.
-    whatsappNumber: '15551234567',
-    phoneDisplay: '+1 (555) 123-4567',
-    email: 'orders.machita@example.com',
+    whatsappNumber: '19566244141',
+    phoneDisplay: '+1 (956) 624-4141',
+    email: 'lapotosina1970@yahoo.com',
+    owner: 'Imelda Mendez',
     instagramUrl: 'https://instagram.com/machita.salsa',
     instagramHandle: '@machita.salsa',
   },
@@ -47,57 +48,34 @@ export const defaultContent = {
     },
   ],
 
+  // Two options only: a single 8 oz jar, and a 4-pack at a better price.
+  // Adding 4 single jars to the cart auto-upgrades to the 4-pack
+  // (see CartContext — SINGLE_ID / PACK_ID / PACK_SIZE must match these ids).
   products: [
     {
-      id: 'original-4oz',
-      name: 'Machita Original',
-      size: '4 oz',
-      price: 9,
-      image: '/products/original-4oz.jpg',
-      accent: 'gold',
-      badge: { en: 'Fan favorite', es: 'La favorita' },
-      description: {
-        en: 'Our signature salsa macha — toasted chiles, garlic, peanuts and sesame in golden oil. A perfect first jar.',
-        es: 'Nuestra salsa macha clásica — chiles tostados, ajo, cacahuate y ajonjolí en aceite dorado. El frasco perfecto para empezar.',
-      },
-    },
-    {
-      id: 'original-8oz',
-      name: 'Machita Original',
+      id: 'single-8oz',
+      name: 'Machita',
       size: '8 oz',
-      price: 15,
+      price: 10,
       image: '/products/original-8oz.jpg',
       accent: 'gold',
-      badge: { en: 'Best value', es: 'Mejor precio' },
+      badge: { en: 'Single jar', es: 'Frasco individual' },
       description: {
-        en: 'The big jar for the household that puts it on everything. Same beloved recipe, twice the fire.',
-        es: 'El frasco grande para la casa que se la pone a todo. La misma receta querida, el doble de fuego.',
+        en: 'One 8 oz jar of our signature salsa macha — toasted chiles, garlic, peanuts and sesame in golden oil.',
+        es: 'Un frasco de 8 oz de nuestra salsa macha clásica — chiles tostados, ajo, cacahuate y ajonjolí en aceite dorado.',
       },
     },
     {
-      id: 'extra-fuego-8oz',
-      name: 'Machita Extra Fuego',
-      size: '8 oz',
-      price: 17,
-      image: '/products/extra-fuego-8oz.jpg',
-      accent: 'chile',
-      badge: { en: 'Extra hot', es: 'Pica más' },
-      description: {
-        en: 'Cranked-up heat for the brave. More árbol, more crunch, the same deep toasted flavor.',
-        es: 'Más picor para los valientes. Más chile de árbol, más crunch, el mismo sabor tostado y profundo.',
-      },
-    },
-    {
-      id: 'gift-pack',
+      id: 'pack-4',
       name: 'Machita Gift Pack',
-      size: 'Set of 3',
-      price: 42,
+      size: '4 × 8 oz',
+      price: 35,
       image: '/products/gift-pack.jpg',
       accent: 'gold',
-      badge: { en: 'Gift it', es: 'Para regalar' },
+      badge: { en: 'Pack of 4 · Save $5', es: 'Paquete de 4 · Ahorra $5' },
       description: {
-        en: 'Original 4 oz, Original 8 oz and Extra Fuego 8 oz wrapped and ready to gift. The whole familia in one box.',
-        es: 'Original 4 oz, Original 8 oz y Extra Fuego 8 oz, envueltos y listos para regalar. Toda la familia en una caja.',
+        en: 'Four full 8 oz jars at a better price — perfect to share or gift. The whole familia in one box.',
+        es: 'Cuatro frascos de 8 oz a mejor precio — perfecto para compartir o regalar. Toda la familia en una caja.',
       },
     },
   ],

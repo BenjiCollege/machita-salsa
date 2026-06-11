@@ -29,6 +29,11 @@ export default function Footer() {
             Hecha con fuego. Hecha con fuerza.
           </p>
           <p className="mt-4 max-w-xs text-sm text-cream-dim">{t.footer.blurb}</p>
+          {contact.owner && (
+            <p className="mt-3 text-sm font-medium text-gold/90">
+              {t.footer.ownedBy.replace('{owner}', contact.owner)}
+            </p>
+          )}
         </div>
 
         <div>
