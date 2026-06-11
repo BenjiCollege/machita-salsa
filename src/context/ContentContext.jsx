@@ -1,9 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { defaultContent } from '../data/defaultContent.js'
 
-const ContentContext = createContext(null)
+export const ContentContext = createContext(null)
 
-export const DRAFT_KEY = 'machita-content-draft'
+export const DRAFT_KEY = 'machita-content-draft-v2'
 
 // Merge an override over the defaults, section by section. Arrays
 // (products, testimonials) are replaced wholesale; objects are spread so a

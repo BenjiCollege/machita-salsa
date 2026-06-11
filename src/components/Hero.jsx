@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { gsap } from 'gsap'
 import JarMockup from './JarMockup.jsx'
 import BrandLogo from './BrandLogo.jsx'
+import RichText from './RichText.jsx'
 import { WhatsAppIcon } from './Icons.jsx'
 import { useLang } from '../context/LanguageContext.jsx'
 import { useContent } from '../context/ContentContext.jsx'
@@ -76,12 +77,11 @@ export default function Hero() {
             Hecha con fuego. Hecha con fuerza.
           </p>
 
-          <p
+          <RichText
             data-hero
+            html={content.hero.description[lang]}
             className="mx-auto mt-5 max-w-md text-base leading-relaxed text-cream-dim md:mx-0"
-          >
-            {content.hero.description[lang]}
-          </p>
+          />
 
           <div
             data-hero

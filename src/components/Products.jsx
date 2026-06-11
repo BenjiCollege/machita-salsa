@@ -21,9 +21,11 @@ export default function Products() {
         </div>
 
         <div className="mx-auto grid max-w-3xl grid-cols-1 gap-6 sm:grid-cols-2">
-          {content.products.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
+          {content.products
+            .filter((p) => p.enabled !== false)
+            .map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
         </div>
       </div>
     </section>

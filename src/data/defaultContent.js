@@ -35,14 +35,17 @@ export const defaultContent = {
 
   testimonials: [
     {
+      enabled: true,
       quote: { en: 'The perfect crunch and heat.', es: 'El crunch y el picor perfectos.' },
       author: { en: 'Local regular', es: 'Clienta de siempre' },
     },
     {
+      enabled: true,
       quote: { en: 'I put it on everything.', es: 'Se la pongo a todo.' },
       author: { en: 'Repeat customer', es: 'Cliente frecuente' },
     },
     {
+      enabled: true,
       quote: { en: 'Better than regular hot sauce.', es: 'Mejor que cualquier salsa normal.' },
       author: { en: 'New convert', es: 'Nueva fan' },
     },
@@ -54,6 +57,7 @@ export const defaultContent = {
   products: [
     {
       id: 'single-8oz',
+      enabled: true,
       name: 'Machita',
       size: '8 oz',
       price: 10,
@@ -67,6 +71,7 @@ export const defaultContent = {
     },
     {
       id: 'pack-4',
+      enabled: true,
       name: 'Machita Gift Pack',
       size: '4 × 8 oz',
       price: 35,

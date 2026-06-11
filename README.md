@@ -31,13 +31,27 @@ All editable content lives in **`public/content.json`**: contact details
 product catalog (names, prices, descriptions, badges, images).
 
 Open **`/admin`** (passcode in `src/config.js` → `ADMIN_PASSCODE`,
-default `machita-fuego`) to edit everything in a friendly UI:
+default `machita-fuego`). It's a split-screen visual editor: edit on the left,
+see the real site update **live** on the right (with its own EN/ES + light/dark
+preview toggles).
+
+- **Brand & Story** — hero + story text with a rich-text editor (TipTap:
+  bold, italic, lists), bilingual.
+- **Products** — add, remove, disable/enable, reorder, edit prices/descriptions,
+  and upload images.
+- **Testimonials** — add, remove, disable/enable, reorder.
+- **Contact** — WhatsApp, email, owner, Instagram.
+
+Publishing (static site, no backend):
 
 1. **Save draft** — previews changes live on that device only.
 2. **Download content.json** — exports everything; uploaded product images
    are resized (max 800px JPEG) and embedded right in the file.
 3. Replace `public/content.json` in the project and redeploy — the changes
    go live for everyone.
+
+The admin (and its heavy editor) is code-split, so none of it ships in the
+public site bundle — it only loads when visiting `/admin`.
 
 > The passcode is a convenience gate, not security: the dashboard can only
 > create a local draft and download a file. It cannot change the live site.

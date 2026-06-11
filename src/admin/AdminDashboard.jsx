@@ -7,26 +7,22 @@ import {
 } from '../context/ContentContext.jsx'
 import { defaultContent } from '../data/defaultContent.js'
 import BrandLogo from '../components/BrandLogo.jsx'
+import RichTextEditor from './RichTextEditor.jsx'
+import LivePreview from './LivePreview.jsx'
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Machita Admin — edit texts, socials and products; upload product images.
+//  Machita Admin — visual editor with live preview.
 //
-//  How publishing works (static site, no backend):
-//    1. Edit fields below. "Save draft" stores changes on THIS device and
-//       previews them live on the site.
-//    2. "Download content.json" exports everything (uploaded images are
-//       embedded in the file).
-//    3. Replace public/content.json in the project with the downloaded file
-//       and redeploy — the changes go live for everyone.
-//
-//  The passcode is a convenience gate, not security: this page can only
-//  create a local draft; it cannot modify the live site by itself.
+//  Publishing (static site, no backend):
+//    1. Edit on the left → see it live on the right.
+//    2. "Save draft" stores changes on THIS device and previews them on the
+//       real site too.
+//    3. "Download content.json" exports everything (uploaded images embedded).
+//    4. Replace public/content.json in the project and redeploy → live for all.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const MAX_IMAGE_PX = 800
 
-// Resize an uploaded image on a canvas and return a JPEG data URL small
-// enough to embed in content.json.
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
@@ -53,19 +49,28 @@ function fileToDataUrl(file) {
   })
 }
 
-/* ── Small form primitives ─────────────────────────────────────────────── */
+const uid = () => 'p-' + Math.random().toString(36).slice(2, 9)
+
+/* ── Form primitives (module-level so inputs keep focus across renders) ──── */
 
 const inputCls =
   'w-full rounded-xl border border-gold/20 bg-charcoal-900/60 px-3 py-2 text-sm text-cream placeholder:text-cream-dim/50 outline-none transition focus:border-gold'
 
-function Field({ label, value, onChange, textarea }) {
+function Lbl({ children }) {
+  return (
+    <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-cream-dim">
+      {children}
+    </span>
+  )
+}
+
+function Field({ label, value, onChange, textarea, type = 'text' }) {
   const Tag = textarea ? 'textarea' : 'input'
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-cream-dim">
-        {label}
-      </span>
+      {label && <Lbl>{label}</Lbl>}
       <Tag
+        type={textarea ? undefined : type}
         className={`${inputCls} ${textarea ? 'min-h-20 resize-y' : ''}`}
         value={value}
         rows={textarea ? 3 : undefined}
@@ -94,20 +99,91 @@ function BilingualField({ label, value, onChange, textarea }) {
   )
 }
 
-function Section({ title, children }) {
+function BilingualRich({ label, value, onChange, placeholder }) {
   return (
-    <section className="card p-6">
-      <h2 className="mb-5 font-display text-xl font-bold text-gold">{title}</h2>
-      <div className="space-y-4">{children}</div>
-    </section>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <div>
+        <Lbl>{label} (EN)</Lbl>
+        <RichTextEditor
+          value={value.en}
+          placeholder={placeholder}
+          onChange={(v) => onChange({ ...value, en: v })}
+        />
+      </div>
+      <div>
+        <Lbl>{label} (ES)</Lbl>
+        <RichTextEditor
+          value={value.es}
+          placeholder={placeholder}
+          onChange={(v) => onChange({ ...value, es: v })}
+        />
+      </div>
+    </div>
+  )
+}
+
+function Card({ children, disabled }) {
+  return (
+    <div
+      className={`rounded-xl border border-gold/15 bg-charcoal-900/30 p-4 transition ${
+        disabled ? 'opacity-50' : ''
+      }`}
+    >
+      {children}
+    </div>
+  )
+}
+
+// Row of reorder / disable / remove controls used by products & testimonials.
+function ItemControls({ index, count, enabled, onMove, onToggle, onRemove }) {
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        title="Move up"
+        disabled={index === 0}
+        onClick={() => onMove(index, -1)}
+        className="flex h-7 w-7 items-center justify-center rounded text-cream-dim transition hover:bg-gold/10 hover:text-gold disabled:opacity-30"
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        title="Move down"
+        disabled={index === count - 1}
+        onClick={() => onMove(index, 1)}
+        className="flex h-7 w-7 items-center justify-center rounded text-cream-dim transition hover:bg-gold/10 hover:text-gold disabled:opacity-30"
+      >
+        ↓
+      </button>
+      <button
+        type="button"
+        onClick={() => onToggle(index)}
+        className={`rounded px-2 py-1 text-xs font-semibold transition ${
+          enabled
+            ? 'text-cream-dim hover:bg-gold/10 hover:text-gold'
+            : 'bg-gold/15 text-gold'
+        }`}
+      >
+        {enabled ? 'Disable' : 'Enable'}
+      </button>
+      <button
+        type="button"
+        onClick={() => onRemove(index)}
+        className="rounded px-2 py-1 text-xs font-semibold text-cream-dim transition hover:bg-chile/20 hover:text-chile-light"
+      >
+        Remove
+      </button>
+    </div>
   )
 }
 
 /* ── Product editor ────────────────────────────────────────────────────── */
 
-function ProductEditor({ product, onChange }) {
+function ProductEditor({ product, index, count, onChange, onMove, onToggle, onRemove }) {
   const fileRef = useRef(null)
   const [imgError, setImgError] = useState('')
+  const enabled = product.enabled !== false
 
   const handleUpload = async (e) => {
     const file = e.target.files?.[0]
@@ -124,28 +200,41 @@ function ProductEditor({ product, onChange }) {
   }
 
   return (
-    <div className="rounded-xl border border-gold/15 bg-charcoal-900/30 p-4">
+    <Card disabled={!enabled}>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <span className="text-xs text-cream-dim/60">
+          id: <code className="text-gold/70">{product.id}</code>
+          {!enabled && <span className="ml-2 text-gold">· hidden</span>}
+        </span>
+        <ItemControls
+          index={index}
+          count={count}
+          enabled={enabled}
+          onMove={onMove}
+          onToggle={onToggle}
+          onRemove={onRemove}
+        />
+      </div>
+
       <div className="flex flex-col gap-4 sm:flex-row">
-        {/* Image */}
-        <div className="flex w-full shrink-0 flex-col items-center gap-2 sm:w-36">
-          <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-xl border border-gold/20 bg-charcoal-900/60">
+        <div className="flex w-full shrink-0 flex-col items-center gap-2 sm:w-32">
+          <div className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-xl border border-gold/20 bg-charcoal-900/60">
             {product.image ? (
               <img
                 src={product.image}
                 alt={product.name}
                 className="h-full w-full object-cover"
-                onError={(e) => (e.currentTarget.style.opacity = 0.15)}
               />
             ) : (
               <span className="px-2 text-center text-xs text-cream-dim/60">
-                No image
+                Jar mockup
               </span>
             )}
           </div>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
-            className="btn-outline !px-4 !py-1.5 text-xs"
+            className="btn-outline !px-3 !py-1.5 text-xs"
           >
             Upload image
           </button>
@@ -161,7 +250,6 @@ function ProductEditor({ product, onChange }) {
           )}
         </div>
 
-        {/* Fields */}
         <div className="flex-1 space-y-3">
           <div className="grid gap-3 sm:grid-cols-3">
             <Field
@@ -174,21 +262,14 @@ function ProductEditor({ product, onChange }) {
               value={product.size}
               onChange={(v) => onChange({ ...product, size: v })}
             />
-            <label className="block">
-              <span className="mb-1 block text-xs font-semibold uppercase tracking-wider text-cream-dim">
-                Price (USD)
-              </span>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                className={inputCls}
-                value={product.price}
-                onChange={(e) =>
-                  onChange({ ...product, price: Number(e.target.value) || 0 })
-                }
-              />
-            </label>
+            <Field
+              label="Price (USD)"
+              type="number"
+              value={product.price}
+              onChange={(v) =>
+                onChange({ ...product, price: Number(v) || 0 })
+              }
+            />
           </div>
           <BilingualField
             label="Badge"
@@ -203,11 +284,18 @@ function ProductEditor({ product, onChange }) {
           />
         </div>
       </div>
-    </div>
+    </Card>
   )
 }
 
 /* ── Dashboard ─────────────────────────────────────────────────────────── */
+
+const TABS = [
+  { id: 'brand', label: 'Brand & Story' },
+  { id: 'products', label: 'Products' },
+  { id: 'testimonials', label: 'Testimonials' },
+  { id: 'contact', label: 'Contact' },
+]
 
 export default function AdminDashboard() {
   const { content, setContent } = useContent()
@@ -218,8 +306,23 @@ export default function AdminDashboard() {
   const [passError, setPassError] = useState(false)
   const [draft, setDraft] = useState(() => structuredClone(content))
   const [savedAt, setSavedAt] = useState(null)
+  const [tab, setTab] = useState('brand')
+  const [previewLang, setPreviewLang] = useState('en')
+  const [previewTheme, setPreviewTheme] = useState('light')
+  const [mobileView, setMobileView] = useState('edit') // edit | preview
 
-  // Keep search engines away from the dashboard.
+  // Debounce the content fed to the live preview so typing stays smooth.
+  const [previewContent, setPreviewContent] = useState(() =>
+    mergeContent(defaultContent, draft),
+  )
+  useEffect(() => {
+    const id = setTimeout(
+      () => setPreviewContent(mergeContent(defaultContent, draft)),
+      200,
+    )
+    return () => clearTimeout(id)
+  }, [draft])
+
   useEffect(() => {
     document.title = 'Machita · Admin'
     const meta = document.createElement('meta')
@@ -229,7 +332,6 @@ export default function AdminDashboard() {
     return () => meta.remove()
   }, [])
 
-  // Adopt published content once it loads (only before any edits).
   const dirty = useMemo(
     () => JSON.stringify(draft) !== JSON.stringify(content),
     [draft, content],
@@ -251,18 +353,59 @@ export default function AdminDashboard() {
 
   const set = (section, value) => setDraft((d) => ({ ...d, [section]: value }))
 
+  // Generic list helpers for products & testimonials.
+  const updateAt = (key, i, next) =>
+    set(
+      key,
+      draft[key].map((x, j) => (j === i ? next : x)),
+    )
+  const removeAt = (key, i) =>
+    set(
+      key,
+      draft[key].filter((_, j) => j !== i),
+    )
+  const toggleAt = (key, i) =>
+    updateAt(key, i, { ...draft[key][i], enabled: draft[key][i].enabled === false })
+  const moveAt = (key, i, dir) => {
+    const j = i + dir
+    if (j < 0 || j >= draft[key].length) return
+    const arr = [...draft[key]]
+    ;[arr[i], arr[j]] = [arr[j], arr[i]]
+    set(key, arr)
+  }
+
+  const addProduct = () =>
+    set('products', [
+      ...draft.products,
+      {
+        id: uid(),
+        enabled: true,
+        name: 'New product',
+        size: '8 oz',
+        price: 10,
+        image: '',
+        accent: 'gold',
+        badge: { en: '', es: '' },
+        description: { en: '', es: '' },
+      },
+    ])
+
+  const addTestimonial = () =>
+    set('testimonials', [
+      ...draft.testimonials,
+      { enabled: true, quote: { en: '', es: '' }, author: { en: '', es: '' } },
+    ])
+
   const saveDraft = () => {
     const next = mergeContent(defaultContent, draft)
     localStorage.setItem(DRAFT_KEY, JSON.stringify(next))
-    setContent(next) // live preview on this device
+    setContent(next)
     setSavedAt(new Date().toLocaleTimeString())
   }
-
   const discardDraft = () => {
     localStorage.removeItem(DRAFT_KEY)
     window.location.reload()
   }
-
   const download = () => {
     const next = mergeContent(defaultContent, draft)
     const blob = new Blob([JSON.stringify(next, null, 2)], {
@@ -315,144 +458,105 @@ export default function AdminDashboard() {
     )
   }
 
-  /* ── Editor ── */
-  return (
-    <main className="mx-auto w-full max-w-4xl px-5 pb-40 pt-10 sm:px-8">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <BrandLogo
-            alt="Machita"
-            className="h-12 w-12 rounded-full object-cover ring-1 ring-gold/30"
-          />
-          <div>
-            <h1 className="font-display text-2xl font-bold text-gold">
-              Machita Admin
-            </h1>
-            <p className="text-xs text-cream-dim">
-              Edit texts, socials & products · Panel de administración
-            </p>
-          </div>
-        </div>
-        <a href="/" className="btn-outline !px-4 !py-2 text-xs">
-          ← View site
-        </a>
-      </header>
-
-      {/* Publish workflow explainer */}
-      <div className="card mb-8 border-gold/25 bg-gold/5 p-5 text-sm leading-relaxed text-cream-dim">
-        <p className="font-semibold text-gold">How publishing works</p>
-        <ol className="mt-2 list-inside list-decimal space-y-1">
-          <li>
-            <strong className="text-cream">Save draft</strong> — previews your
-            changes live on the site, on this device only.
-          </li>
-          <li>
-            <strong className="text-cream">Download content.json</strong> —
-            exports everything (uploaded images included).
-          </li>
-          <li>
-            Replace <code className="text-gold">public/content.json</code> in
-            the project with the downloaded file and redeploy — changes go live
-            for everyone.
-          </li>
-        </ol>
+  /* ── Editor panes ── */
+  const editor = (
+    <div className="space-y-6">
+      {/* Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {TABS.map((tb) => (
+          <button
+            key={tb.id}
+            type="button"
+            onClick={() => setTab(tb.id)}
+            className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
+              tab === tb.id
+                ? 'bg-gold text-charcoal-900'
+                : 'border border-gold/25 text-cream-dim hover:border-gold/60 hover:text-gold'
+            }`}
+          >
+            {tb.label}
+          </button>
+        ))}
       </div>
 
-      <div className="space-y-6">
-        <Section title="Contact & Socials · Contacto y redes">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field
-              label="WhatsApp number (digits only, intl. format)"
-              value={draft.contact.whatsappNumber}
-              onChange={(v) =>
-                set('contact', {
-                  ...draft.contact,
-                  whatsappNumber: v.replace(/\D/g, ''),
-                })
-              }
+      {tab === 'brand' && (
+        <div className="space-y-6">
+          <section className="space-y-4">
+            <h2 className="font-display text-lg font-bold text-gold">Hero</h2>
+            <BilingualRich
+              label="Hero description"
+              placeholder="Short intro under the logo…"
+              value={draft.hero.description}
+              onChange={(v) => set('hero', { ...draft.hero, description: v })}
             />
-            <Field
-              label="Phone (display)"
-              value={draft.contact.phoneDisplay}
-              onChange={(v) => set('contact', { ...draft.contact, phoneDisplay: v })}
+          </section>
+          <section className="space-y-4">
+            <h2 className="font-display text-lg font-bold text-gold">Story</h2>
+            <BilingualRich
+              label="Paragraph 1"
+              value={draft.story.p1}
+              onChange={(v) => set('story', { ...draft.story, p1: v })}
             />
-            <Field
-              label="Order email"
-              value={draft.contact.email}
-              onChange={(v) => set('contact', { ...draft.contact, email: v })}
+            <BilingualRich
+              label="Paragraph 2"
+              value={draft.story.p2}
+              onChange={(v) => set('story', { ...draft.story, p2: v })}
             />
-            <Field
-              label="Instagram handle"
-              value={draft.contact.instagramHandle}
-              onChange={(v) =>
-                set('contact', { ...draft.contact, instagramHandle: v })
-              }
-            />
-            <Field
-              label="Instagram URL"
-              value={draft.contact.instagramUrl}
-              onChange={(v) =>
-                set('contact', { ...draft.contact, instagramUrl: v })
-              }
-            />
-          </div>
-        </Section>
+          </section>
+        </div>
+      )}
 
-        <Section title="Hero & Story · Textos principales">
-          <BilingualField
-            label="Hero description"
-            textarea
-            value={draft.hero.description}
-            onChange={(v) => set('hero', { ...draft.hero, description: v })}
-          />
-          <BilingualField
-            label="Story — paragraph 1"
-            textarea
-            value={draft.story.p1}
-            onChange={(v) => set('story', { ...draft.story, p1: v })}
-          />
-          <BilingualField
-            label="Story — paragraph 2"
-            textarea
-            value={draft.story.p2}
-            onChange={(v) => set('story', { ...draft.story, p2: v })}
-          />
-        </Section>
+      {tab === 'products' && (
+        <div className="space-y-4">
+          {draft.products.map((p, i) => (
+            <ProductEditor
+              key={p.id}
+              product={p}
+              index={i}
+              count={draft.products.length}
+              onChange={(next) => updateAt('products', i, next)}
+              onMove={(idx, dir) => moveAt('products', idx, dir)}
+              onToggle={(idx) => toggleAt('products', idx)}
+              onRemove={(idx) => removeAt('products', idx)}
+            />
+          ))}
+          <button type="button" onClick={addProduct} className="btn-outline w-full">
+            + Add product
+          </button>
+          <p className="text-xs leading-relaxed text-cream-dim/70">
+            Tip: the 4-jar auto-upgrade relies on the product ids
+            <code className="text-gold/70"> single-8oz </code> and
+            <code className="text-gold/70"> pack-4</code>. Keep those two if you
+            want that feature.
+          </p>
+        </div>
+      )}
 
-        <Section title="Products · Productos">
-          <div className="space-y-4">
-            {draft.products.map((p, i) => (
-              <ProductEditor
-                key={p.id}
-                product={p}
-                onChange={(next) =>
-                  set(
-                    'products',
-                    draft.products.map((x, j) => (j === i ? next : x)),
-                  )
-                }
-              />
-            ))}
-          </div>
-        </Section>
-
-        <Section title="Testimonials · Testimonios">
-          <div className="space-y-4">
-            {draft.testimonials.map((item, i) => (
-              <div
-                key={i}
-                className="rounded-xl border border-gold/15 bg-charcoal-900/30 p-4"
-              >
+      {tab === 'testimonials' && (
+        <div className="space-y-4">
+          {draft.testimonials.map((item, i) => {
+            const enabled = item.enabled !== false
+            return (
+              <Card key={i} disabled={!enabled}>
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-xs text-cream-dim/60">
+                    Testimonial {i + 1}
+                    {!enabled && <span className="ml-2 text-gold">· hidden</span>}
+                  </span>
+                  <ItemControls
+                    index={i}
+                    count={draft.testimonials.length}
+                    enabled={enabled}
+                    onMove={(idx, dir) => moveAt('testimonials', idx, dir)}
+                    onToggle={(idx) => toggleAt('testimonials', idx)}
+                    onRemove={(idx) => removeAt('testimonials', idx)}
+                  />
+                </div>
                 <BilingualField
-                  label={`Quote ${i + 1}`}
+                  label="Quote"
                   value={item.quote}
                   onChange={(v) =>
-                    set(
-                      'testimonials',
-                      draft.testimonials.map((x, j) =>
-                        j === i ? { ...x, quote: v } : x,
-                      ),
-                    )
+                    updateAt('testimonials', i, { ...item, quote: v })
                   }
                 />
                 <div className="mt-3">
@@ -460,58 +564,207 @@ export default function AdminDashboard() {
                     label="Author"
                     value={item.author}
                     onChange={(v) =>
-                      set(
-                        'testimonials',
-                        draft.testimonials.map((x, j) =>
-                          j === i ? { ...x, author: v } : x,
-                        ),
-                      )
+                      updateAt('testimonials', i, { ...item, author: v })
                     }
                   />
                 </div>
-              </div>
-            ))}
-          </div>
-        </Section>
-      </div>
+              </Card>
+            )
+          })}
+          <button
+            type="button"
+            onClick={addTestimonial}
+            className="btn-outline w-full"
+          >
+            + Add testimonial
+          </button>
+        </div>
+      )}
 
-      {/* Sticky action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/15 bg-charcoal-900/95 px-5 py-3 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-cream-dim">
-            {dirty ? (
-              <span className="text-gold">● Unsaved changes</span>
-            ) : savedAt ? (
-              `Draft saved ${savedAt}`
-            ) : (
-              'No changes'
-            )}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={discardDraft}
-              className="btn-outline !px-4 !py-2 text-xs"
-            >
-              Discard draft
-            </button>
-            <button
-              type="button"
-              onClick={saveDraft}
-              className="btn-chile !px-5 !py-2 text-xs"
-            >
-              Save draft (preview)
-            </button>
-            <button
-              type="button"
-              onClick={download}
-              className="btn-primary !px-5 !py-2 text-xs"
-            >
-              ⬇ Download content.json
-            </button>
-          </div>
+      {tab === 'contact' && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field
+            label="WhatsApp number (digits only)"
+            value={draft.contact.whatsappNumber}
+            onChange={(v) =>
+              set('contact', {
+                ...draft.contact,
+                whatsappNumber: v.replace(/\D/g, ''),
+              })
+            }
+          />
+          <Field
+            label="Phone (display)"
+            value={draft.contact.phoneDisplay}
+            onChange={(v) => set('contact', { ...draft.contact, phoneDisplay: v })}
+          />
+          <Field
+            label="Order email"
+            value={draft.contact.email}
+            onChange={(v) => set('contact', { ...draft.contact, email: v })}
+          />
+          <Field
+            label="Owner name"
+            value={draft.contact.owner || ''}
+            onChange={(v) => set('contact', { ...draft.contact, owner: v })}
+          />
+          <Field
+            label="Instagram handle"
+            value={draft.contact.instagramHandle}
+            onChange={(v) =>
+              set('contact', { ...draft.contact, instagramHandle: v })
+            }
+          />
+          <Field
+            label="Instagram URL"
+            value={draft.contact.instagramUrl}
+            onChange={(v) =>
+              set('contact', { ...draft.contact, instagramUrl: v })
+            }
+          />
+        </div>
+      )}
+    </div>
+  )
+
+  const preview = (
+    <div className="flex h-full flex-col">
+      <div className="flex items-center justify-between gap-2 border-b border-gold/10 bg-charcoal-900/60 px-3 py-2">
+        <span className="text-xs font-semibold uppercase tracking-wider text-cream-dim">
+          Live preview
+        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPreviewLang((l) => (l === 'en' ? 'es' : 'en'))}
+            className="rounded-full border border-gold/30 px-2.5 py-1 text-xs font-bold text-gold transition hover:bg-gold/10"
+          >
+            {previewLang === 'en' ? 'EN' : 'ES'}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setPreviewTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+            }
+            className="rounded-full border border-gold/30 px-2.5 py-1 text-xs font-semibold text-gold transition hover:bg-gold/10"
+          >
+            {previewTheme === 'dark' ? '☾ Dark' : '☀ Light'}
+          </button>
         </div>
       </div>
-    </main>
+      <div className="flex-1 overflow-y-auto bg-charcoal-900">
+        {/* pointer-events-none: preview is look-only, clicks don't fire */}
+        <div className="pointer-events-none origin-top">
+          <LivePreview
+            content={previewContent}
+            lang={previewLang}
+            theme={previewTheme}
+          />
+        </div>
+      </div>
+    </div>
+  )
+
+  /* ── Layout ── */
+  return (
+    <div className="flex h-screen flex-col bg-charcoal-800">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gold/15 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <BrandLogo
+            alt="Machita"
+            className="h-10 w-10 rounded-full object-cover ring-1 ring-gold/30"
+          />
+          <div>
+            <h1 className="font-display text-xl font-bold text-gold">
+              Machita Admin
+            </h1>
+            <p className="text-xs text-cream-dim">Edit & preview your site</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {/* Mobile edit/preview toggle */}
+          <div className="flex rounded-full border border-gold/25 p-0.5 lg:hidden">
+            {['edit', 'preview'].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setMobileView(v)}
+                className={`rounded-full px-3 py-1 text-xs font-semibold capitalize transition ${
+                  mobileView === v ? 'bg-gold text-charcoal-900' : 'text-cream-dim'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <a href="/" className="btn-outline !px-3 !py-2 text-xs">
+            View site
+          </a>
+        </div>
+      </header>
+
+      {/* Publish explainer */}
+      <div className="border-b border-gold/10 bg-gold/5 px-4 py-2 text-xs text-cream-dim sm:px-6">
+        Edit on the left, preview on the right. <strong className="text-gold">Save draft</strong>{' '}
+        to preview on the real site · <strong className="text-gold">Download content.json</strong>{' '}
+        and replace it in the project to publish for everyone.
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Editor */}
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6 lg:max-w-[46%] lg:border-r lg:border-gold/15 ${
+            mobileView === 'preview' ? 'hidden lg:block' : ''
+          }`}
+        >
+          {editor}
+        </div>
+
+        {/* Preview */}
+        <div
+          className={`min-h-0 flex-1 ${
+            mobileView === 'edit' ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
+          {preview}
+        </div>
+      </div>
+
+      {/* Action bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gold/15 bg-charcoal-900/95 px-4 py-3 sm:px-6">
+        <div className="text-xs text-cream-dim">
+          {dirty ? (
+            <span className="text-gold">● Unsaved changes</span>
+          ) : savedAt ? (
+            `Draft saved ${savedAt}`
+          ) : (
+            'No changes'
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={discardDraft}
+            className="btn-outline !px-4 !py-2 text-xs"
+          >
+            Discard draft
+          </button>
+          <button
+            type="button"
+            onClick={saveDraft}
+            className="btn-chile !px-5 !py-2 text-xs"
+          >
+            Save draft
+          </button>
+          <button
+            type="button"
+            onClick={download}
+            className="btn-primary !px-5 !py-2 text-xs"
+          >
+            ⬇ Download content.json
+          </button>
+        </div>
+      </div>
+    </div>
   )
 }

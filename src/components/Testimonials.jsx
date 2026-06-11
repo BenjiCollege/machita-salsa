@@ -19,7 +19,9 @@ export default function Testimonials() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          {content.testimonials.map((item, i) => (
+          {content.testimonials
+            .filter((item) => item.enabled !== false)
+            .map((item, i) => (
             <figure
               key={i}
               className="reveal card flex flex-col gap-4 p-7 transition-all duration-300 hover:-translate-y-1.5 hover:border-gold/40"

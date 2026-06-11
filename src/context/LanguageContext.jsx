@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { translations } from '../i18n/translations.js'
 
-const LanguageContext = createContext(null)
+export const LanguageContext = createContext(null)
 
 const STORAGE_KEY = 'machita-lang'
 
