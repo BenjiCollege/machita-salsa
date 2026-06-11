@@ -1,0 +1,155 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* ── Light theme — warm parchment, inspired by the cream label ─────────── */
+  :root {
+    --c-surface-deep: 236 224 198;
+    --c-surface: 246 239 221;
+    --c-surface-raised: 252 247 235;
+    --c-surface-high: 229 215 185;
+
+    --c-gold: 146 103 26;
+    --c-gold-light: 169 120 31;
+    --c-gold-dark: 111 78 14;
+
+    --c-chile: 158 43 30;
+    --c-chile-light: 181 49 36;
+    --c-chile-dark: 111 28 20;
+
+    --c-ink: 43 33 24;
+    --c-ink-dim: 95 82 64;
+
+    --glow-chile: 0.1;
+    --glow-gold: 0.12;
+  }
+
+  /* ── Dark theme — charcoal, the brand default ───────────────────────────── */
+  .dark {
+    --c-surface-deep: 13 10 9;
+    --c-surface: 22 17 15;
+    --c-surface-raised: 36 27 24;
+    --c-surface-high: 51 38 31;
+
+    --c-gold: 217 164 65;
+    --c-gold-light: 240 200 115;
+    --c-gold-dark: 169 120 31;
+
+    --c-chile: 158 43 30;
+    --c-chile-light: 198 58 42;
+    --c-chile-dark: 111 28 20;
+
+    --c-ink: 245 236 217;
+    --c-ink-dim: 203 191 168;
+
+    --glow-chile: 0.18;
+    --glow-gold: 0.08;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-charcoal-800 text-cream font-body antialiased;
+    /* Warm subtle radial glow + grain texture layered over the surface */
+    background-image:
+      radial-gradient(
+        ellipse 80% 50% at 50% -10%,
+        rgb(var(--c-chile) / var(--glow-chile)),
+        transparent 60%
+      ),
+      radial-gradient(
+        ellipse 60% 50% at 100% 0%,
+        rgb(var(--c-gold) / var(--glow-gold)),
+        transparent 55%
+      ),
+      theme('backgroundImage.grain');
+    background-attachment: fixed;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  ::selection {
+    @apply bg-gold text-charcoal-900;
+  }
+
+  /* Visible keyboard focus everywhere */
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-gold));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .section-pad {
+    @apply px-5 py-20 sm:px-8 md:py-28;
+  }
+
+  .container-max {
+    @apply mx-auto w-full max-w-6xl;
+  }
+
+  /* Section eyebrow label */
+  .eyebrow {
+    @apply mb-3 inline-block text-xs font-semibold uppercase tracking-[0.35em] text-gold/80;
+  }
+
+  /* Buttons */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold
+           transition-all duration-300 ease-out will-change-transform;
+  }
+
+  .btn-primary {
+    @apply btn bg-gold text-charcoal-900 shadow-lg shadow-gold/20
+           hover:-translate-y-0.5 hover:bg-gold-light hover:shadow-xl hover:shadow-gold/30
+           active:translate-y-0;
+  }
+
+  .btn-chile {
+    @apply btn bg-chile text-cream shadow-lg shadow-chile/20
+           hover:-translate-y-0.5 hover:bg-chile-light hover:shadow-xl hover:shadow-chile/30
+           active:translate-y-0;
+  }
+
+  .btn-whatsapp {
+    @apply btn bg-[#1f7a44] text-white shadow-lg shadow-[#1f7a44]/20
+           hover:-translate-y-0.5 hover:bg-[#23924f] hover:shadow-xl
+           active:translate-y-0;
+  }
+
+  .btn-outline {
+    @apply btn border border-gold/40 text-gold
+           hover:-translate-y-0.5 hover:border-gold hover:bg-gold/10;
+  }
+
+  .btn:disabled {
+    @apply pointer-events-none translate-y-0 opacity-40 shadow-none;
+  }
+
+  .card {
+    @apply rounded-2xl border border-gold/10 bg-charcoal-700/60 backdrop-blur-sm;
+  }
+}
+
+/* Reveal animation base state (GSAP toggles this) */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+}
+
+/* Thin elegant scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: rgb(var(--c-surface-deep));
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(var(--c-surface-high));
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--c-gold-dark));
+}
